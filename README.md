@@ -73,6 +73,18 @@ helm upgrade kuberhealthy ./kuberhealthy-helm/charts/kuberhealthy \
   --set 'ingress.hosts[0]=kuberhealthy.example.com'
 ```
 
+With the Gateway API, attach an HTTPRoute to an existing Gateway instead:
+
+```sh
+helm upgrade kuberhealthy ./kuberhealthy-helm/charts/kuberhealthy \
+  -n kuberhealthy \
+  --set service.type=ClusterIP \
+  --set httpRoute.enabled=true \
+  --set 'httpRoute.parentRefs[0].name=public' \
+  --set 'httpRoute.parentRefs[0].namespace=gateway-system' \
+  --set 'httpRoute.hostnames[0]=kuberhealthy.example.com'
+```
+
 ## Prometheus Scraping
 
 By default, the chart adds Prometheus scrape annotations to the Service and pod

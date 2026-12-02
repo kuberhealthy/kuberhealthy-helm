@@ -122,3 +122,39 @@ if grep -q 'kind: PrometheusRule' "$tmp_dir/prometheusrule-empty.yaml"; then
   echo "a PrometheusRule without any rules must not be rendered"
   exit 1
 fi
+
+if grep -q 'kind: HTTPRoute' "$tmp_dir/default.yaml"; then
+  echo "default render must omit the HTTPRoute"
+  exit 1
+fi
+
+if helm template kuberhealthy "$chart" \
+  --namespace kuberhealthy \
+  --set httpRoute.enabled=true > /dev/null 2>&1; then
+  echo "httpRoute.enabled=true without parentRefs should fail"
+  exit 1
+fi
+
+helm template kuberhealthy "$chart" \
+  --namespace kuberhealthy \
+  --set httpRoute.enabled=true \
+  --set 'httpRoute.parentRefs[0].name=public' \
+  --set 'httpRoute.parentRefs[0].namespace=gateway-system' \
+  --set 'httpRoute.hostnames[0]=kuberhealthy.example.com' \
+  > "$tmp_dir/httproute.yaml"
+for want in 'kind: HTTPRoute' 'name: public' 'namespace: gateway-system' '- kuberhealthy.example.com' 'type: PathPrefix' 'port: 80'; do
+  if ! grep -q -- "$want" "$tmp_dir/httproute.yaml"; then
+    echo "httpRoute.enabled=true should render an HTTPRoute with $want"
+    exit 1
+  fi
+done
+
+helm template kuberhealthy "$chart" \
+  --namespace kuberhealthy \
+  --set httpRoute.enabled=true \
+  --set 'httpRoute.parentRefs[0].name=public' \
+  > "$tmp_dir/httproute-any-host.yaml"
+if grep -q 'hostnames:' "$tmp_dir/httproute-any-host.yaml"; then
+  echo "httpRoute.enabled=true without hostnames should match any host"
+  exit 1
+fi
