@@ -177,3 +177,22 @@ ingress:
   #   - secretName: kuberhealthy-tls
   #     hosts:
   #       - kuberhealthy.example.com
+
+## Gateway API HTTPRoute to the Kuberhealthy Service, an alternative to the Ingress.
+## Needs the Gateway API CRDs and a Gateway to attach to.
+httpRoute:
+  enabled: false
+  annotations: {}
+  labels: {}
+  # Gateways the route attaches to. Required when the route is enabled.
+  parentRefs: []
+  # parentRefs:
+  #   - name: public
+  #     namespace: gateway-system
+  #     sectionName: https
+  # Host names to match. Empty matches any host the Gateway listener accepts.
+  hostnames: []
+  # hostnames:
+  #   - kuberhealthy.example.com
+  path: /
+  pathType: PathPrefix
