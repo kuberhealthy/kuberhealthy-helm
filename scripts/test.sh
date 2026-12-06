@@ -122,3 +122,15 @@ if grep -q 'kind: PrometheusRule' "$tmp_dir/prometheusrule-empty.yaml"; then
   echo "a PrometheusRule without any rules must not be rendered"
   exit 1
 fi
+
+helm template kuberhealthy "$chart"   --namespace kuberhealthy   --set 'imagePullSecrets[0].name=registry-a'   --set 'imagePullSecrets[1].name=registry-b' > "$tmp_dir/pull-secrets.yaml"
+if ! grep -q -- '- name: registry-b' "$tmp_dir/pull-secrets.yaml"; then
+  echo "imagePullSecrets should render every pull secret"
+  exit 1
+fi
+
+helm template kuberhealthy "$chart"   --namespace kuberhealthy   --set 'deployment.command={/app/kuberhealthy,--example-flag}' > "$tmp_dir/command.yaml"
+if ! grep -q -- '- --example-flag' "$tmp_dir/command.yaml"; then
+  echo "deployment.command should render each item as its own list entry"
+  exit 1
+fi
