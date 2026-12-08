@@ -19,10 +19,12 @@ Return the appropriate apiVersion for RBAC APIs.
 
 {{/*
 The port Kuberhealthy listens on, from deployment.env.KH_LISTEN_ADDRESS
-(":8080" when unset).
+(":8080" when unset), as a decimal number.
 */}}
 {{- define "kuberhealthy.listenPort" -}}
 {{- $env := .Values.deployment.env | default dict -}}
 {{- $address := get $env "KH_LISTEN_ADDRESS" | default ":8080" | toString -}}
-{{- last (splitList ":" $address) | default "8080" -}}
+{{- /* atoi drops leading zeros, which YAML would read as an octal number */ -}}
+{{- $port := last (splitList ":" $address) | atoi -}}
+{{- if gt $port 0 }}{{ $port }}{{ else }}8080{{ end -}}
 {{- end -}}

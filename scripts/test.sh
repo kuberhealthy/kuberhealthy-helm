@@ -149,3 +149,11 @@ if ! grep -q 'prometheus.io/port: "9191"' "$tmp_dir/scrape-port.yaml"; then
   echo "an explicit deployment.prometheusScrape.port should win over KH_LISTEN_ADDRESS"
   exit 1
 fi
+
+helm template kuberhealthy "$chart"   --namespace kuberhealthy   --set-string deployment.env.KH_LISTEN_ADDRESS=:010000 > "$tmp_dir/listen-port-zero.yaml"
+for want in 'containerPort: 10000' 'prometheus.io/port: "10000"'; do
+  if ! grep -q "$want" "$tmp_dir/listen-port-zero.yaml"; then
+    echo "a listen port with a leading zero should render as decimal, found no $want"
+    exit 1
+  fi
+done
