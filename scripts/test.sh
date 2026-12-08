@@ -139,3 +139,13 @@ if grep -q 'port: 8080' "$tmp_dir/listen-port.yaml"; then
   echo "the probes should follow deployment.env.KH_LISTEN_ADDRESS"
   exit 1
 fi
+if [ "$(grep -c '            port: http$' "$tmp_dir/listen-port.yaml")" -ne 2 ] || ! grep -q 'targetPort: http' "$tmp_dir/listen-port.yaml"; then
+  echo "both probes and the Service should target the named http port"
+  exit 1
+fi
+
+helm template kuberhealthy "$chart"   --namespace kuberhealthy   --set deployment.env.KH_LISTEN_ADDRESS=:9090   --set deployment.prometheusScrape.port=9191 > "$tmp_dir/scrape-port.yaml"
+if ! grep -q 'prometheus.io/port: "9191"' "$tmp_dir/scrape-port.yaml"; then
+  echo "an explicit deployment.prometheusScrape.port should win over KH_LISTEN_ADDRESS"
+  exit 1
+fi
