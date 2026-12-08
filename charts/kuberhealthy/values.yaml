@@ -42,7 +42,8 @@ deployment:
   prometheusScrape:
     enabled: true
     path: /metrics
-    port: "8080"
+    # Empty uses the port of KH_LISTEN_ADDRESS
+    port: ""
   tolerations: []
   # tolerations:
   # - key: "key"

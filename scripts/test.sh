@@ -122,3 +122,20 @@ if grep -q 'kind: PrometheusRule' "$tmp_dir/prometheusrule-empty.yaml"; then
   echo "a PrometheusRule without any rules must not be rendered"
   exit 1
 fi
+
+if ! grep -q 'containerPort: 8080' "$tmp_dir/default.yaml" || ! grep -q 'prometheus.io/port: "8080"' "$tmp_dir/default.yaml"; then
+  echo "default render should listen and be scraped on port 8080"
+  exit 1
+fi
+
+helm template kuberhealthy "$chart"   --namespace kuberhealthy   --set deployment.env.KH_LISTEN_ADDRESS=0.0.0.0:9090 > "$tmp_dir/listen-port.yaml"
+for want in 'containerPort: 9090' 'prometheus.io/port: "9090"'; do
+  if ! grep -q "$want" "$tmp_dir/listen-port.yaml"; then
+    echo "deployment.env.KH_LISTEN_ADDRESS should set the container port, found no $want"
+    exit 1
+  fi
+done
+if grep -q 'port: 8080' "$tmp_dir/listen-port.yaml"; then
+  echo "the probes should follow deployment.env.KH_LISTEN_ADDRESS"
+  exit 1
+fi

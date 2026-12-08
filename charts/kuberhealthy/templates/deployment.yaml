@@ -2,7 +2,7 @@
 {{- $podAnnotations := dict -}}
 {{- if .Values.deployment.prometheusScrape.enabled -}}
 {{- $_ := set $podAnnotations "prometheus.io/scrape" "true" -}}
-{{- $_ := set $podAnnotations "prometheus.io/port" (.Values.deployment.prometheusScrape.port | toString) -}}
+{{- $_ := set $podAnnotations "prometheus.io/port" (.Values.deployment.prometheusScrape.port | default (include "kuberhealthy.listenPort" .) | toString) -}}
 {{- $_ := set $podAnnotations "prometheus.io/path" (.Values.deployment.prometheusScrape.path | toString) -}}
 {{- end -}}
 {{- range $key, $value := .Values.deployment.podAnnotations }}
@@ -100,7 +100,7 @@ spec:
 {{ toYaml .Values.deployment.args | nindent 8 }}
         {{- end }}
         ports:
-        - containerPort: 8080
+        - containerPort: {{ include "kuberhealthy.listenPort" . }}
           name: http
         {{- if .Values.securityContext.enabled }}
         securityContext:
@@ -121,7 +121,7 @@ spec:
         livenessProbe:
           httpGet:
             path: /healthz
-            port: 8080
+            port: http
           initialDelaySeconds: 5
           periodSeconds: 10
         name: {{ template "kuberhealthy.name" . }}
@@ -149,7 +149,7 @@ spec:
         readinessProbe:
           httpGet:
             path: /healthz
-            port: 8080
+            port: http
           initialDelaySeconds: 5
           periodSeconds: 10
         resources:
