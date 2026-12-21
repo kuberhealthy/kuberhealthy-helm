@@ -76,9 +76,9 @@ spec:
               topologyKey: "kubernetes.io/hostname"
 {{- end }}
 {{- end }}
-      {{- if .Values.imagePullSecrets }}
+      {{- with .Values.imagePullSecrets }}
       imagePullSecrets:
-        {{ toYaml .Values.imagePullSecrets | indent 2 }}
+        {{- toYaml . | nindent 8 }}
       {{- end }}
       {{- if .Values.deployment.tolerations }}
       tolerations:
@@ -94,7 +94,8 @@ spec:
       {{- else if .Values.image.registry }}
       - image: "{{ .Values.image.registry }}/{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion}}"
       {{- end }}
-        command: {{ .Values.deployment.command }}
+        command:
+          {{- toYaml .Values.deployment.command | nindent 10 }}
         {{- if .Values.deployment.args }}
         args:
 {{ toYaml .Values.deployment.args | nindent 8 }}
