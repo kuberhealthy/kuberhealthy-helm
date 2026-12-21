@@ -1,67 +1,20 @@
-# v1.2.0
+# v1.2.1
 
-This feature release adds optional integrations and configuration for exposing
-Kuberhealthy metrics, alerts, service access, and workload identity. Use
-`v1.2.0` for new installs and upgrades from the `v1.1.x` chart line.
+This patch fixes two Helm rendering errors in the Kuberhealthy Deployment.
 
-## Highlights
+- Multiple `imagePullSecrets` entries now render as separate list items, so Pods can use all configured registry credentials.
+- `deployment.command` now renders each entry as a separate string, preserving the executable and arguments in multi-entry overrides.
 
-- Publishes chart version `1.2.0` from `charts/kuberhealthy`.
-- Adds an optional Prometheus Operator `ServiceMonitor` for scraping the
-  Kuberhealthy metrics endpoint.
-- Adds an optional Prometheus Operator `PrometheusRule` with alerts for failing
-  and stale HealthChecks, plus support for additional rules.
-- Adds optional `ServiceAccount` annotations for integrations such as AWS IRSA
-  and GKE Workload Identity.
-- Adds an optional `Ingress` with configurable class, annotations, hosts, TLS,
-  and service path settings.
-- Retains the optional `deployment.topologySpreadConstraints` support from
-  `v1.1.0`.
+Both fixes are included in [PR #11](https://github.com/kuberhealthy/kuberhealthy-helm/pull/11).
 
 ## Upgrade notes
 
-No values migration is required. Existing `v1.1.x` installations retain their
-current behavior because all new integrations are disabled by default. Enable
-the features you need in your Helm overrides. For example:
+Existing values files can be reused. Keep `imagePullSecrets` as a list of objects with a `name` field and `deployment.command` as a list of strings. The chart still defaults to the Kuberhealthy v3.0.5 application image.
 
-```yaml
-serviceMonitor:
-  enabled: true
-  additionalLabels:
-    release: kube-prometheus-stack
-
-prometheusRule:
-  enabled: true
-
-serviceAccount:
-  annotations:
-    eks.amazonaws.com/role-arn: arn:aws:iam::123456789012:role/kuberhealthy
-
-ingress:
-  enabled: true
-  className: nginx
-  hosts:
-    - kuberhealthy.example.com
-```
-
-The `ServiceMonitor` and `PrometheusRule` resources require the corresponding
-Prometheus Operator CRDs. Configure `service.externalPort` and `ingress.path`
-to match any custom service exposure requirements.
-
-## Migration
-
-Users installing from a local checkout should update commands from:
+Apply chart version `1.2.1` with the values you use for your current release.
 
 ```sh
-helm install kuberhealthy deploy/helm/kuberhealthy -n kuberhealthy --create-namespace
+helm repo update kuberhealthy
+helm upgrade kuberhealthy kuberhealthy/kuberhealthy \
+  --namespace kuberhealthy --version 1.2.1 -f values.yaml
 ```
-
-to:
-
-```sh
-git clone https://github.com/kuberhealthy/kuberhealthy-helm.git
-helm install kuberhealthy ./kuberhealthy-helm/charts/kuberhealthy -n kuberhealthy --create-namespace
-```
-
-No Kuberhealthy application image change is included in this chart-only
-release. The chart `appVersion` remains `v3.0.5`.
